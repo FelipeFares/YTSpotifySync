@@ -171,7 +171,7 @@ public partial class DownloadViewModel : ObservableObject
     {
         if (task != null)
         {
-            await _spotifyAutomationService.OpenSpotifyUploadPageAsync(_settingsService.SpotifyCreatorShowId ?? _settingsService.SpotifyShowId, task);
+            await _spotifyAutomationService.OpenSpotifyUploadPageAsync(_settingsService.SpotifyShowId, task);
         }
     }
 
