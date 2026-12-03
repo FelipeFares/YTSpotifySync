@@ -7,6 +7,9 @@ namespace YTSpotifySync.Services;
 
 public class SyncEngine
 {
+    private const int MinCoreLength = 8;
+    private const int MinContainedCoreLength = 15;
+
     /// <summary>
     /// Holds the most recently calculated sync results for the application.
     /// </summary>
@@ -35,14 +38,35 @@ public class SyncEngine
             }
         }
 
+        // Titles without the numbered show prefix ("HQueiros 52 | ..."), which differs between platforms.
+        var coreDict = new Dictionary<string, EpisodeItem>(StringComparer.OrdinalIgnoreCase);
+        foreach (var ep in episodes)
+        {
+            string core = Helpers.TitleNormalizer.NormalizeCore(ep.Name);
+            if (core.Length >= MinCoreLength) coreDict.TryAdd(core, ep);
+        }
+
         foreach (var video in videos)
         {
             EpisodeItem? matched = null;
+            string videoCore = Helpers.TitleNormalizer.NormalizeCore(video.Title);
 
             // 1. Direct match on normalized title
             if (!string.IsNullOrWhiteSpace(video.NormalizedTitle) && epDict.TryGetValue(video.NormalizedTitle, out var exactMatch))
             {
                 matched = exactMatch;
+            }
+            // 2. Same title after the show prefix (episode numbers differ between YouTube and Spotify)
+            else if (videoCore.Length >= MinCoreLength && coreDict.TryGetValue(videoCore, out var coreMatch))
+            {
+                matched = coreMatch;
+            }
+            // 3. One core title contains the other ("A História do Mangá" vs "A História do Mangá feat. ...")
+            else if (videoCore.Length >= MinContainedCoreLength &&
+                     coreDict.FirstOrDefault(kv => kv.Key.Length >= MinContainedCoreLength &&
+                         (videoCore.Contains(kv.Key) || kv.Key.Contains(videoCore))).Value is { } containedMatch)
+            {
+                matched = containedMatch;
             }
             else if (!string.IsNullOrWhiteSpace(video.NormalizedTitle) && video.NormalizedTitle.Length >= 5)
             {

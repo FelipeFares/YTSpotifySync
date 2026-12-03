@@ -48,4 +48,17 @@ public static partial class TitleNormalizer
 
         return result;
     }
+
+    /// <summary>
+    /// Normalized title without the show prefix: the part after the first '|'.
+    /// YouTube and Spotify number the same episode differently ("HQueiros 100 | Saga do Clone ..."
+    /// vs "HQueiros 52 | Saga do Clone ..."), so the prefix must not take part in the comparison.
+    /// Returns an empty string when the title has no '|'.
+    /// </summary>
+    public static string NormalizeCore(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return string.Empty;
+        int bar = input.IndexOf('|');
+        return bar < 0 ? string.Empty : Normalize(input[(bar + 1)..]);
+    }
 }

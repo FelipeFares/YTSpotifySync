@@ -39,13 +39,11 @@ public partial class App : Application
         services.AddSingleton<YTSpotifySync.Services.SpotifyService>();
         services.AddSingleton<YTSpotifySync.Services.SyncEngine>();
         services.AddSingleton<YTSpotifySync.Services.DownloadService>();
-        services.AddSingleton<YTSpotifySync.Services.SpotifyAutomationService>();
+        services.AddSingleton<YTSpotifySync.Services.PublishedStore>();
 
         // ViewModels
         services.AddTransient<YTSpotifySync.ViewModels.SettingsViewModel>();
-        services.AddSingleton<YTSpotifySync.ViewModels.DashboardViewModel>();
-        services.AddSingleton<YTSpotifySync.ViewModels.ComparisonViewModel>();
-        services.AddSingleton<YTSpotifySync.ViewModels.DownloadViewModel>();
+        services.AddSingleton<YTSpotifySync.ViewModels.SyncViewModel>();
 
         return services.BuildServiceProvider();
     }

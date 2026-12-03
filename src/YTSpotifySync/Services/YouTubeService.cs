@@ -144,6 +144,14 @@ public class YouTubeService
             {
                 foreach (var v in videoListResponse.Items)
                 {
+                    // Scheduled premieres/lives ("upcoming") and streams still on air ("live")
+                    // have no downloadable file yet; yt-dlp fails with "Premieres in X hours".
+                    // They show up on a later sync once they have finished airing.
+                    if (v.Snippet?.LiveBroadcastContent is "upcoming" or "live")
+                    {
+                        continue;
+                    }
+
                     var videoItem = MapToVideoItem(v);
                     result.Add(videoItem);
                 }
@@ -162,7 +170,10 @@ public class YouTubeService
         string id = video.Id ?? string.Empty;
         string title = video.Snippet?.Title ?? "Sem título";
         string description = video.Snippet?.Description ?? string.Empty;
-        DateTime publishedAt = video.Snippet?.PublishedAtDateTimeOffset?.UtcDateTime ?? DateTime.UtcNow;
+        // For past live streams YouTube shows the time the stream actually started.
+        DateTime publishedAt = video.LiveStreamingDetails?.ActualStartTimeDateTimeOffset?.UtcDateTime
+            ?? video.Snippet?.PublishedAtDateTimeOffset?.UtcDateTime
+            ?? DateTime.UtcNow;
 
         string thumbUrl = video.Snippet?.Thumbnails?.Maxres?.Url
             ?? video.Snippet?.Thumbnails?.High?.Url

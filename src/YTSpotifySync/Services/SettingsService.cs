@@ -9,8 +9,7 @@ public class SettingsModel
 {
     public string YouTubeApiKey { get; set; } = "";
     public string YouTubeChannelId { get; set; } = "UCsF18bQeCiSw04faoERqGug";
-    public string SpotifyClientId { get; set; } = "";
-    public string SpotifyClientSecret { get; set; } = "";
+    public string SpotifyRssUrl { get; set; } = "https://anchor.fm/s/f748b5dc/podcast/rss";
     public string SpotifyShowId { get; set; } = "0zU6hZslboizglsSm3VHnm";
     public string SpotifyCreatorShowId { get; set; } = "3Tx5j7earRSezANSH46i68";
     public string YtDlpPath { get; set; } = "yt-dlp";
@@ -48,16 +47,10 @@ public class SettingsService
         set => _settings.YouTubeChannelId = value;
     }
 
-    public string SpotifyClientId
+    public string SpotifyRssUrl
     {
-        get => _settings.SpotifyClientId;
-        set => _settings.SpotifyClientId = value;
-    }
-
-    public string SpotifyClientSecret
-    {
-        get => _settings.SpotifyClientSecret;
-        set => _settings.SpotifyClientSecret = value;
+        get => _settings.SpotifyRssUrl;
+        set => _settings.SpotifyRssUrl = value;
     }
 
     public string SpotifyShowId

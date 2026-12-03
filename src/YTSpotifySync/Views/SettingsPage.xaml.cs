@@ -12,21 +12,12 @@ public sealed partial class SettingsPage : Page
     {
         InitializeComponent();
         ViewModel = App.Services.GetRequiredService<SettingsViewModel>();
-        SecretBox.Password = ViewModel.SpotifyClientSecret;
     }
 
-    private void SecretBox_PasswordChanged(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    private void Back_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
     {
-        if (sender is PasswordBox pb)
-        {
-            ViewModel.SpotifyClientSecret = pb.Password;
-        }
-    }
-
-    private async void OpenWizard_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
-    {
-        var dialog = new WizardDialog();
-        dialog.XamlRoot = this.XamlRoot;
-        await dialog.ShowAsync();
+        ViewModel.Save();
+        if (Frame.CanGoBack) Frame.GoBack();
+        else Frame.Navigate(typeof(SyncPage));
     }
 }

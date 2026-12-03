@@ -9,11 +9,10 @@ public record EpisodeItem(
     string Description,
     string ImageUrl,
     DateTime ReleaseDate,
-    TimeSpan Duration)
+    TimeSpan Duration,
+    string EpisodeUrl)
 {
     public string NormalizedName => TitleNormalizer.Normalize(Name);
-
-    public string EpisodeUrl => $"https://open.spotify.com/episode/{EpisodeId}";
 
     public string DurationFormatted => Duration.Hours > 0
         ? $"{Duration.Hours:D2}:{Duration.Minutes:D2}:{Duration.Seconds:D2}"

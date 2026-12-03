@@ -11,159 +11,124 @@ using Xunit.Abstractions;
 
 namespace YTSpotifySync.E2ETests
 {
+    /// <summary>
+    /// Starts the app unconfigured (settings moved aside and restored afterwards, so a developer's
+    /// real settings survive the run) and drives settings → sync screen.
+    /// </summary>
     public class WorkflowTests : IDisposable
     {
+        private static readonly string UserSettingsPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "YTSpotifySync", "settings.json");
+        private static readonly string UserSettingsBackup = UserSettingsPath + ".e2e-backup";
+
         private readonly FlaUI.Core.Application _app;
         private readonly UIA3Automation _automation;
         private readonly Window _mainWindow;
         private readonly string _artifactsDir;
         private readonly ITestOutputHelper _output;
+        private readonly string _outputSettingsPath;
+        private readonly string _outputSettingsBackup;
 
         public WorkflowTests(ITestOutputHelper output)
         {
             _output = output;
             _automation = new UIA3Automation();
-            
-            // Build the path to the unpackaged exe
+
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
             string config = baseDir.Contains("\\Release\\") ? "Release" : "Debug";
             string exePath = Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", "..", "YTSpotifySync", "bin", config, "net10.0-windows10.0.26100.0", "win-x64", "YTSpotifySync.exe"));
-            
             if (!File.Exists(exePath))
             {
-                // Fallback for different build output structures
                 exePath = Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", "..", "..", "YTSpotifySync", "bin", config, "net10.0-windows10.0.26100.0", "win-x64", "YTSpotifySync.exe"));
             }
 
             _artifactsDir = Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", "..", "..", "..", "TestArtifacts"));
-            if (!Directory.Exists(_artifactsDir))
-            {
-                Directory.CreateDirectory(_artifactsDir);
-            }
+            Directory.CreateDirectory(_artifactsDir);
 
-            // Kill any existing instances
             foreach (var p in Process.GetProcessesByName("YTSpotifySync"))
             {
                 try { p.Kill(); p.WaitForExit(1000); } catch { }
             }
 
-            // Clean appsettings.json in the output to force Wizard
-            string settingsPath = Path.Combine(Path.GetDirectoryName(exePath) ?? "", "appsettings.json");
-            if (File.Exists(settingsPath))
-            {
-                File.Delete(settingsPath);
-            }
-            
-            // Clean AppData settings to force Wizard
-            string appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "YTSpotifySync", "settings.json");
-            if (File.Exists(appData))
-            {
-                File.Delete(appData);
-            }
+            // Move settings aside so the app starts unconfigured; restored in Dispose.
+            _outputSettingsPath = Path.Combine(Path.GetDirectoryName(exePath) ?? "", "appsettings.json");
+            _outputSettingsBackup = _outputSettingsPath + ".e2e-backup";
+            MoveAside(_outputSettingsPath, _outputSettingsBackup);
+            MoveAside(UserSettingsPath, UserSettingsBackup);
 
-            // Launch via Process.Start to let the WinUI bootstrapper run
-            var psi = new ProcessStartInfo(exePath)
-            {
-                WorkingDirectory = Path.GetDirectoryName(exePath) ?? ""
-            };
+            var psi = new ProcessStartInfo(exePath) { WorkingDirectory = Path.GetDirectoryName(exePath) ?? "" };
             Process.Start(psi);
-            
-            // Wait for app to render
-            Thread.Sleep(5000);
 
-            // Attach to the actual running process
-            var processes = Process.GetProcessesByName("YTSpotifySync");
-            if (processes.Length == 0)
-                throw new Exception("YTSpotifySync process not found.");
-
-            _app = FlaUI.Core.Application.Attach(processes[0]);
-            
-            // Fallback to top level windows
-            var windows = _app.GetAllTopLevelWindows(_automation);
-            _mainWindow = windows.Length > 0 ? windows[0] : throw new Exception("Window not found");
+            // Wait (up to 30 s) for the app process and its main window instead of a fixed sleep.
+            Window? window = null;
+            FlaUI.Core.Application? app = null;
+            var deadline = DateTime.UtcNow.AddSeconds(30);
+            while (window == null && DateTime.UtcNow < deadline)
+            {
+                Thread.Sleep(500);
+                var processes = Process.GetProcessesByName("YTSpotifySync");
+                if (processes.Length == 0) continue;
+                app ??= FlaUI.Core.Application.Attach(processes[0]);
+                var windows = app.GetAllTopLevelWindows(_automation);
+                if (windows.Length > 0) window = windows[0];
+            }
+            _app = app ?? throw new Exception("YTSpotifySync process not found.");
+            _mainWindow = window ?? throw new Exception("Window not found");
+            Thread.Sleep(2000); // let the first page render
         }
 
         [Fact]
-        public void Test_1_WizardAppearsAndCanBeClosed()
+        public void Test_1_UnconfiguredAppOpensSettings()
         {
-            _output.WriteLine("Testing Wizard presence...");
-            
-            // The wizard should be visible on first launch
-            var wizard = _mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("WizardDialogRoot"));
-            Assert.NotNull(wizard);
-
-            CaptureScreenshot("1_WizardAppears");
-
-            // Click Configurar Agora (Primary Button in ContentDialog)
-            // WinUI 3 ContentDialog primary button usually has AutomationId "PrimaryButton"
-            var primaryBtn = wizard.FindFirstDescendant(cf => cf.ByAutomationId("PrimaryButton"))?.AsButton();
-            if (primaryBtn != null)
-            {
-                primaryBtn.Invoke();
-            }
-            else
-            {
-                // Fallback to finding by name if AutomationId is missing
-                var configureBtn = wizard.FindFirstDescendant(cf => cf.ByName("Configurar Agora"))?.AsButton();
-                Assert.NotNull(configureBtn);
-                configureBtn.Invoke();
-            }
-            
-            Thread.Sleep(1000);
-            CaptureScreenshot("2_WizardClosed_SettingsPage");
+            var ytKey = _mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("YoutubeApiKeyTextBox"));
+            Assert.NotNull(ytKey);
+            CaptureScreenshot("1_SettingsOnFirstRun");
         }
 
         [Fact]
         public void Test_2_SettingsCanBeSaved()
         {
-            // Close wizard if it's there
-            var wizardBtn = _mainWindow.FindFirstDescendant(cf => cf.ByName("Configurar Agora"))?.AsButton();
-            wizardBtn?.Invoke();
-            Thread.Sleep(1000);
-
-            // We should be on Settings Page now because wizard redirects there
             var ytKey = _mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("YoutubeApiKeyTextBox"))?.AsTextBox();
             Assert.NotNull(ytKey);
-            
             ytKey.Text = "TEST_YOUTUBE_KEY";
 
-            var spotifyId = _mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("SpotifyClientIdTextBox"))?.AsTextBox();
-            Assert.NotNull(spotifyId);
-            spotifyId.Text = "TEST_SPOTIFY_ID";
+            var spotifyRss = _mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("SpotifyRssUrlTextBox"))?.AsTextBox();
+            Assert.NotNull(spotifyRss);
+            spotifyRss.Text = "https://anchor.fm/s/test/podcast/rss";
 
             var saveBtn = _mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("SaveSettingsButton"))?.AsButton();
             Assert.NotNull(saveBtn);
-            
-            CaptureScreenshot("3_SettingsFilled");
+
+            CaptureScreenshot("2_SettingsFilled");
             saveBtn.Invoke();
             Thread.Sleep(500);
-            CaptureScreenshot("4_SettingsSaved");
+            CaptureScreenshot("3_SettingsSaved");
         }
 
         [Fact]
-        public void Test_3_NavigationWorks()
+        public void Test_3_BackToSyncScreen()
         {
-            // Close wizard
-            var wizardBtn = _mainWindow.FindFirstDescendant(cf => cf.ByName("Configurar Agora"))?.AsButton();
-            wizardBtn?.Invoke();
-            Thread.Sleep(1000);
+            var backBtn = _mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("BackToSyncButton"))?.AsButton();
+            Assert.NotNull(backBtn);
+            backBtn.Invoke();
+            Thread.Sleep(1500);
 
-            // Click Dashboard
-            var dashboardNav = _mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("NavDashboard"));
-            dashboardNav?.Patterns.SelectionItem.Pattern.Select();
-            // Fallback select
-            if (dashboardNav == null) {
-                var dItem = _mainWindow.FindFirstDescendant(cf => cf.ByName("Dashboard"));
-                dItem?.Patterns.SelectionItem.Pattern.Select();
-            }
-            
-            Thread.Sleep(1000);
-            
-            // Verify Sync Button is visible
-            var syncBtn = _mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("SyncNowButton"));
-            Assert.NotNull(syncBtn);
+            var refreshBtn = _mainWindow.FindFirstDescendant(cf => cf.ByAutomationId("RefreshButton"));
+            Assert.NotNull(refreshBtn);
+            CaptureScreenshot("4_SyncScreen");
+        }
 
-            CaptureScreenshot("5_DashboardView");
+        private static void MoveAside(string path, string backup)
+        {
+            if (File.Exists(backup)) return; // a previous run crashed: keep the original backup
+            if (File.Exists(path)) File.Move(path, backup);
+        }
+
+        private static void Restore(string path, string backup)
+        {
+            if (!File.Exists(backup)) return;
+            if (File.Exists(path)) File.Delete(path);
+            File.Move(backup, path);
         }
 
         private void CaptureScreenshot(string name)
@@ -171,7 +136,7 @@ namespace YTSpotifySync.E2ETests
             if (_mainWindow != null)
             {
                 try { _mainWindow.Focus(); } catch { }
-                Thread.Sleep(500); // Give it time to paint
+                Thread.Sleep(500);
                 var image = Capture.Element(_mainWindow);
                 string path = Path.Combine(_artifactsDir, $"{name}.png");
                 image.ToFile(path);
@@ -184,6 +149,9 @@ namespace YTSpotifySync.E2ETests
             _app?.Close();
             _app?.Dispose();
             _automation?.Dispose();
+            Thread.Sleep(500);
+            Restore(UserSettingsPath, UserSettingsBackup);
+            Restore(_outputSettingsPath, _outputSettingsBackup);
         }
     }
 }

@@ -6,7 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
-    Title="Spotify Creators Upload">
+    Title="Enviando para o Spotify">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -14,12 +14,23 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Background="{ThemeResource LayerFillColorDefaultBrush}" Padding="12,8">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="1. Fazer Login (Se der erro)" Click="GoHome_Click" ToolTipService.ToolTip="Vá para a página inicial para fazer o login no Spotify" />
-                <Button Content="2. Abrir Tela de Upload" Click="GoUpload_Click" Style="{ThemeResource AccentButtonStyle}" />
-                <Button x:Name="FillDataBtn" Content="3. Preencher Dados" Click="FillData_Click" Visibility="Collapsed" ToolTipService.ToolTip="Preenche Título e Descrição automaticamente" />
-            </StackPanel>
+        <Border Grid.Row="0" Background="{ThemeResource LayerFillColorDefaultBrush}" Padding="16,10">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ProgressRing x:Name="BusyRing" Grid.Column="0" Width="20" Height="20" IsActive="True" />
+                <TextBlock
+                    x:Name="StatusText"
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Style="{ThemeResource BodyStrongTextBlockStyle}"
+                    Text="Abrindo o Spotify for Creators..."
+                    TextWrapping="Wrap" />
+                <Button x:Name="CancelBtn" Grid.Column="2" Click="Cancel_Click" Content="Cancelar" />
+            </Grid>
         </Border>
 
         <WebView2 x:Name="MyWebView" Grid.Row="1" Source="about:blank" />

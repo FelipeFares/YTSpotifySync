@@ -19,7 +19,7 @@
             <StackPanel Spacing="4">
                 <TextBlock Text="Configurações" Style="{ThemeResource TitleTextBlockStyle}" />
                 <TextBlock
-                    Text="Configure as chaves de API, credenciais e diretórios de download."
+                    Text="Configure o canal do YouTube, o podcast no Spotify e a pasta de download. Depois de salvar, use a seta de voltar."
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Style="{ThemeResource BodyTextBlockStyle}" />
             </StackPanel>
@@ -79,31 +79,24 @@
                 <StackPanel Spacing="16">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <FontIcon Glyph="&#xE767;" Foreground="#1DB954" FontSize="20" />
-                        <TextBlock Text="Spotify for Creators / Spotify Developer" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                        <TextBlock Text="Spotify for Creators" Style="{ThemeResource SubtitleTextBlockStyle}" />
                     </StackPanel>
 
                     <TextBox
-                        Header="Spotify Client ID"
-                        AutomationProperties.AutomationId="SpotifyClientIdTextBox"
-                        PlaceholderText="Insira o Client ID do app no Spotify Developer Dashboard"
-                        Text="{x:Bind ViewModel.SpotifyClientId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-
-                    <PasswordBox
-                        x:Name="SecretBox"
-                        AutomationProperties.AutomationId="SpotifyClientSecretBox"
-                        Header="Spotify Client Secret"
-                        PasswordChanged="SecretBox_PasswordChanged"
-                        PlaceholderText="Insira o Client Secret" />
+                        Header="URL do feed RSS do podcast"
+                        AutomationProperties.AutomationId="SpotifyRssUrlTextBox"
+                        PlaceholderText="ex: https://anchor.fm/s/f748b5dc/podcast/rss"
+                        Text="{x:Bind ViewModel.SpotifyRssUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
                     <TextBox
-                        Header="ID do Podcast (Show ID)"
-                        PlaceholderText="ex: 3Tx5j7earRSezANSH46i68"
+                        Header="ID do Podcast no Spotify for Creators (usado para abrir a tela de upload)"
+                        PlaceholderText="ex: 0zU6hZslboizglsSm3VHnm"
                         Text="{x:Bind ViewModel.SpotifyShowId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <Button
                             Command="{x:Bind ViewModel.TestSpotifyCommand}"
-                            Content="Testar Conexão Spotify" />
+                            Content="Testar Feed RSS" />
                         <ProgressRing IsActive="{x:Bind ViewModel.IsTestingSpotify, Mode=OneWay}" Width="20" Height="20" />
                     </StackPanel>
 
@@ -171,8 +164,9 @@
                     Content="Salvar Configurações"
                     Style="{ThemeResource AccentButtonStyle}" />
                 <Button
-                    Click="OpenWizard_Click"
-                    Content="Abrir Assistente de Configuração" />
+                    Click="Back_Click"
+                    AutomationProperties.AutomationId="BackToSyncButton"
+                    Content="Voltar para a sincronização" />
             </StackPanel>
 
         </StackPanel>

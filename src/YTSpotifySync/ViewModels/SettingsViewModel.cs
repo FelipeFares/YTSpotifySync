@@ -20,10 +20,7 @@ public partial class SettingsViewModel : ObservableObject
     public partial string YouTubeChannelId { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string SpotifyClientId { get; set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial string SpotifyClientSecret { get; set; } = string.Empty;
+    public partial string SpotifyRssUrl { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial string SpotifyShowId { get; set; } = string.Empty;
@@ -79,8 +76,7 @@ public partial class SettingsViewModel : ObservableObject
     {
         YouTubeApiKey = _settingsService.YouTubeApiKey;
         YouTubeChannelId = _settingsService.YouTubeChannelId;
-        SpotifyClientId = _settingsService.SpotifyClientId;
-        SpotifyClientSecret = _settingsService.SpotifyClientSecret;
+        SpotifyRssUrl = _settingsService.SpotifyRssUrl;
         SpotifyShowId = _settingsService.SpotifyShowId;
         YtDlpPath = _settingsService.YtDlpPath;
         DownloadDirectory = _settingsService.DownloadDirectory;
@@ -91,8 +87,7 @@ public partial class SettingsViewModel : ObservableObject
     {
         _settingsService.YouTubeApiKey = YouTubeApiKey.Trim();
         _settingsService.YouTubeChannelId = YouTubeChannelId.Trim();
-        _settingsService.SpotifyClientId = SpotifyClientId.Trim();
-        _settingsService.SpotifyClientSecret = SpotifyClientSecret.Trim();
+        _settingsService.SpotifyRssUrl = SpotifyRssUrl.Trim();
         _settingsService.SpotifyShowId = SpotifyShowId.Trim();
         _settingsService.YtDlpPath = YtDlpPath.Trim();
         _settingsService.DownloadDirectory = DownloadDirectory.Trim();
@@ -142,8 +137,8 @@ public partial class SettingsViewModel : ObservableObject
             bool ok = await _spotifyService.TestConnectionAsync();
             IsSpotifyTestSuccess = ok;
             SpotifyTestResult = ok
-                ? "Conexão com Spotify bem-sucedida! Podcast localizado."
-                : "Falha na conexão com Spotify. Verifique Client ID, Client Secret e ID do Podcast.";
+                ? "Feed RSS do podcast lido com sucesso!"
+                : "Falha ao ler o feed RSS. Verifique a URL do RSS do podcast.";
         }
         catch (Exception ex)
         {
