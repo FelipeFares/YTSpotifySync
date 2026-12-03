@@ -53,6 +53,38 @@
         </Grid>
 
         <StackPanel Grid.Row="1" Spacing="8">
+            <!-- Batch bar -->
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button
+                    AutomationProperties.AutomationId="SelectAllButton"
+                    Command="{x:Bind ViewModel.SelectAllCommand}"
+                    IsEnabled="{x:Bind ViewModel.IsUploading, Mode=OneWay, Converter={StaticResource InverseBoolConverter}}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon FontSize="14" Glyph="&#xE762;" />
+                        <TextBlock Text="Selecionar todos" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    AutomationProperties.AutomationId="UploadSelectedButton"
+                    Command="{x:Bind ViewModel.UploadSelectedCommand}"
+                    IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}"
+                    Style="{ThemeResource AccentButtonStyle}"
+                    Visibility="{x:Bind ViewModel.IsBatchRunning, Mode=OneWay, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon FontSize="14" Glyph="&#xE898;" />
+                        <TextBlock Text="{x:Bind ViewModel.BatchButtonText, Mode=OneWay}" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    AutomationProperties.AutomationId="StopBatchButton"
+                    Command="{x:Bind ViewModel.StopBatchCommand}"
+                    Visibility="{x:Bind ViewModel.IsBatchRunning, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon FontSize="14" Glyph="&#xE71A;" />
+                        <TextBlock Text="Parar lote depois do vídeo atual" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
             <ProgressBar IsIndeterminate="True" Visibility="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
             <InfoBar
                 IsClosable="True"
@@ -84,13 +116,21 @@
                         <Grid ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <Border Width="160" Height="90" CornerRadius="6">
+                            <CheckBox
+                                MinWidth="0"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="Selecionar para o lote"
+                                IsChecked="{x:Bind IsSelected, Mode=TwoWay}"
+                                IsEnabled="{x:Bind CanUpload, Mode=OneWay}"
+                                Visibility="{x:Bind IsPublished, Mode=OneWay, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                            <Border Grid.Column="1" Width="160" Height="90" CornerRadius="6">
                                 <Image Source="{x:Bind ThumbnailUrl}" Stretch="UniformToFill" />
                             </Border>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="4">
                                 <TextBlock
                                     Style="{ThemeResource BodyStrongTextBlockStyle}"
                                     Text="{x:Bind Title}"
@@ -109,7 +149,7 @@
                                     Text="{x:Bind StatusText, Mode=OneWay}"
                                     TextWrapping="Wrap" />
                             </StackPanel>
-                            <Grid Grid.Column="2" VerticalAlignment="Center">
+                            <Grid Grid.Column="3" VerticalAlignment="Center">
                                 <Button
                                     Click="Upload_Click"
                                     IsEnabled="{x:Bind CanUpload, Mode=OneWay}"

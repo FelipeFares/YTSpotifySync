@@ -38,6 +38,10 @@ public partial class VideoRow : ObservableObject
     [NotifyPropertyChangedFor(nameof(CanUpload))]
     public partial bool OtherUploadRunning { get; set; }
 
+    /// <summary>Checked for a batch upload.</summary>
+    [ObservableProperty]
+    public partial bool IsSelected { get; set; }
+
     public bool IsWorking => State == UploadState.Working;
     public bool IsPublished => State == UploadState.Published;
     public bool CanUpload => State is UploadState.Pending or UploadState.Failed && !OtherUploadRunning;
