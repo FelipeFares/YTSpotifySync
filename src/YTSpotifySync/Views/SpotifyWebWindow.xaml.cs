@@ -196,7 +196,8 @@ public sealed partial class SpotifyWebWindow : Window
             const parts = btn.split(/[\/.\-]/).map(Number).sort((a, b) => a - b).join(',');
             const h = document.querySelector('[data-testid="hour-picker"]')?.value;
             const m = document.querySelector('[data-testid="minute-picker"]')?.value;
-            return JSON.stringify({ parts, h, m, btn });
+            const ampm = document.querySelector('[data-testid="meridiem-picker"]')?.value || '';
+            return JSON.stringify({ parts, h, m, ampm, btn });
         })();
         """;
         string raw = await MyWebView.CoreWebView2.ExecuteScriptAsync(js);
@@ -206,11 +207,20 @@ public sealed partial class SpotifyWebWindow : Window
         int[] expected = { local.Day, local.Month, local.Year };
         Array.Sort(expected);
         bool ok = root.GetProperty("parts").GetString() == string.Join(",", expected)
-                  && int.TryParse(root.GetProperty("h").GetString(), out int h) && h == local.Hour
+                  && int.TryParse(root.GetProperty("h").GetString(), out int h)
+                  && To24h(h, root.GetProperty("ampm").GetString()) == local.Hour
                   && int.TryParse(root.GetProperty("m").GetString(), out int m) && m == local.Minute;
         Logger.Log($"[Upload] Publish date on page: {json} → {(ok ? "matches" : "MISMATCH")} {local:dd/MM/yyyy HH:mm}");
         return ok;
     }
+
+    /// <summary>Converts the page's hour to 24h; ampm is empty when the page uses a 24-hour picker.</summary>
+    private static int To24h(int hour, string? ampm) => ampm?.ToUpperInvariant() switch
+    {
+        "AM" => hour % 12,
+        "PM" => hour % 12 + 12,
+        _ => hour,
+    };
 
     /// <summary>Waits until the window is closed by the user (used after a failure).</summary>
     public Task WaitClosedAsync() => _closed.Task;
@@ -343,7 +353,17 @@ public sealed partial class SpotifyWebWindow : Window
       await sleep(500);
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
       const missing = [];
-      for (const [id, val] of [['hour-picker', hh], ['minute-picker', mm]]) {
+      // English UI: 12-hour picker plus an AM/PM select.
+      const meridiem = document.querySelector('[data-testid="meridiem-picker"]');
+      if (meridiem) {
+        const selectSetter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+        selectSetter.call(meridiem, hh >= 12 ? 'PM' : 'AM');
+        meridiem.dispatchEvent(new Event('input', { bubbles: true }));
+        meridiem.dispatchEvent(new Event('change', { bubbles: true }));
+        await sleep(200);
+      }
+      const hourValue = meridiem ? (hh % 12 || 12) : hh;
+      for (const [id, val] of [['hour-picker', hourValue], ['minute-picker', mm]]) {
         const input = document.querySelector(`[data-testid="${id}"]`);
         if (!input) { missing.push(id); continue; }
         input.focus();
@@ -354,7 +374,12 @@ public sealed partial class SpotifyWebWindow : Window
         input.dispatchEvent(new Event('focusout', { bubbles: true }));
       }
       await sleep(300);
-      return missing.length ? 'ERR: missing ' + missing.join(',') : 'OK ' + cell.getAttribute('aria-label');
+      let box = document.querySelector('[data-testid="hour-picker"]');
+      for (let i = 0; i < 4 && box; i++) box = box.parentElement;
+      const controls = box ? [...box.querySelectorAll('input,select,button,[role]')].map(e =>
+        [e.tagName, e.type, e.getAttribute('role'), e.dataset.testid, e.getAttribute('aria-label'), e.value,
+         (e.innerText || '').trim().slice(0, 15), e.tagName === 'SELECT' ? [...e.options].map(o => o.value).join('/') : ''].join(':')).join(' ; ') : '';
+      return missing.length ? 'ERR: missing ' + missing.join(',') : 'OK ' + cell.getAttribute('aria-label') + ' | controls: ' + controls;
     }
     """;
 
