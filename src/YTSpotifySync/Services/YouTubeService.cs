@@ -176,6 +176,7 @@ public class YouTubeService
             ?? DateTime.UtcNow;
 
         string thumbUrl = video.Snippet?.Thumbnails?.Maxres?.Url
+            ?? video.Snippet?.Thumbnails?.Standard?.Url
             ?? video.Snippet?.Thumbnails?.High?.Url
             ?? video.Snippet?.Thumbnails?.Medium?.Url
             ?? video.Snippet?.Thumbnails?.Default__?.Url

@@ -101,12 +101,58 @@ public partial class DownloadService
             string targetFile = Path.Combine(outputDir, $"{videoId}_thumb.jpg");
             var bytes = await _httpClient.GetByteArrayAsync(thumbnailUrl, ct);
             await File.WriteAllBytesAsync(targetFile, bytes, ct);
+            await MakeHd16x9Async(targetFile);
             return targetFile;
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.Log($"Thumbnail download/convert failed for {videoId}: {ex.Message}");
             return null;
         }
+    }
+
+    /// <summary>
+    /// Spotify only accepts a 16:9 HD video thumbnail. Older YouTube videos only have 4:3 thumbnails
+    /// (480x360 / 640x480) with black bars around a 16:9 picture: crop the center 16:9 area and
+    /// scale it to 1280x720. Thumbnails that are already 16:9 HD are left as they are.
+    /// </summary>
+    private static async Task MakeHd16x9Async(string path)
+    {
+        const uint W = 1280, H = 720;
+        var file = await Windows.Storage.StorageFile.GetFileFromPathAsync(path);
+        Windows.Graphics.Imaging.SoftwareBitmap? pixels;
+        uint srcW, srcH;
+        using (var input = await file.OpenAsync(Windows.Storage.FileAccessMode.Read))
+        {
+            var decoder = await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(input);
+            srcW = decoder.PixelWidth;
+            srcH = decoder.PixelHeight;
+            if (srcW >= W && srcW * 9 == srcH * 16) return;
+
+            // Scale so the image covers 1280x720, then crop the center (BitmapTransform scales first, then crops).
+            double scale = Math.Max((double)W / srcW, (double)H / srcH);
+            uint scaledW = (uint)Math.Round(srcW * scale), scaledH = (uint)Math.Round(srcH * scale);
+            var transform = new Windows.Graphics.Imaging.BitmapTransform
+            {
+                ScaledWidth = scaledW,
+                ScaledHeight = scaledH,
+                InterpolationMode = Windows.Graphics.Imaging.BitmapInterpolationMode.Fant,
+                Bounds = new Windows.Graphics.Imaging.BitmapBounds { X = (scaledW - W) / 2, Y = (scaledH - H) / 2, Width = W, Height = H },
+            };
+            pixels = await decoder.GetSoftwareBitmapAsync(
+                Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, Windows.Graphics.Imaging.BitmapAlphaMode.Ignore,
+                transform, Windows.Graphics.Imaging.ExifOrientationMode.IgnoreExifOrientation,
+                Windows.Graphics.Imaging.ColorManagementMode.DoNotColorManage);
+        }
+        using (pixels)
+        using (var output = await file.OpenAsync(Windows.Storage.FileAccessMode.ReadWrite))
+        {
+            output.Size = 0;
+            var encoder = await Windows.Graphics.Imaging.BitmapEncoder.CreateAsync(Windows.Graphics.Imaging.BitmapEncoder.JpegEncoderId, output);
+            encoder.SetSoftwareBitmap(pixels);
+            await encoder.FlushAsync();
+        }
+        Logger.Log($"Thumbnail {Path.GetFileName(path)} converted from {srcW}x{srcH} to {W}x{H}.");
     }
 
     public async Task EnsureDependenciesAsync(IProgress<string>? statusProgress = null)

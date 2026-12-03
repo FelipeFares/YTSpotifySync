@@ -30,6 +30,9 @@ public sealed partial class SpotifyWebWindow : Window
     private const string OnReviewJs = "!!document.getElementById('publish-date-schedule')";
 
     private readonly string _wizardUrl;
+
+    /// <summary>True when the custom 16:9 thumbnail was accepted by the page.</summary>
+    public bool ThumbnailAdded { get; private set; }
     private readonly CancellationTokenSource _cts = new();
     private readonly TaskCompletionSource<bool> _closed = new();
 
@@ -115,6 +118,7 @@ public sealed partial class SpotifyWebWindow : Window
                     bool added = await WaitForAsync(CustomThumbnailPreviewJs, TimeSpan.FromSeconds(15), ct);
                     Logger.Log(added ? "[Upload] Custom 16:9 thumbnail added." : "[Upload] Thumbnail preview did not appear.");
                 }
+                ThumbnailAdded = await IsTrueAsync(CustomThumbnailPreviewJs);
             }
 
             // 4. Next → review step. Next may stay disabled while the video is still uploading.

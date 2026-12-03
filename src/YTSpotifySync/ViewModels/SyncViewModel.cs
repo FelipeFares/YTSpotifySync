@@ -247,7 +247,8 @@ public partial class SyncViewModel : ObservableObject
             {
                 _published.Add(row.Video.VideoId);
                 row.State = UploadState.Published;
-                row.StatusText = $"Publicado no Spotify com a data {row.Video.PublishedAt.ToLocalTime():dd/MM/yyyy HH:mm}";
+                row.StatusText = $"Publicado no Spotify com a data {row.Video.PublishedAt.ToLocalTime():dd/MM/yyyy HH:mm}"
+                    + (window.ThumbnailAdded ? string.Empty : " · ATENÇÃO: a miniatura não foi aceita, confira no Spotify");
                 return true;
             }
             row.State = UploadState.Failed;
